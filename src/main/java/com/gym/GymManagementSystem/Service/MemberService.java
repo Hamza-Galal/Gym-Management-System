@@ -1,6 +1,7 @@
 package com.gym.GymManagementSystem.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gym.GymManagementSystem.DTO.Request.CreateMemberRequest;
+import com.gym.GymManagementSystem.DTO.Request.UpdateMemberRequest;
 import com.gym.GymManagementSystem.DTO.Response.MemberResponse;
 import com.gym.GymManagementSystem.Exception.DuplicateResourceException;
 import com.gym.GymManagementSystem.Exception.ResourceAccessDeniedException;
@@ -62,11 +64,104 @@ public class MemberService {
         }
         return buildMemberResponse(member);
     }
+
     @Transactional(readOnly = true)
     public List<MemberResponse> getAllMembers(){
         return memberRepository.findAll().stream().map(this::buildMemberResponse).toList();
     }
 
+    @Transactional
+    public MemberResponse updateMember(Long id , UpdateMemberRequest request , User currentUser){
+        validateId(id);
+        Member member = findMemberOrThrow(id);
+        User user = member.getUser();
+
+        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+        boolean isOwner = user.getId().equals(currentUser.getId());
+
+        if (!isOwner && !isAdmin) {
+            throw new ResourceAccessDeniedException("You can only update your own profile!");
+        }
+        String firstName = request.getFirstName().trim();
+        String lastName = request.getLastName().trim();
+        if (firstName.isEmpty() || lastName.isEmpty()) {
+            throw new ValidationException("Name must not be Blank!");
+        }
+
+        String email = normalizeEmail(request.getEmail());
+        String phoneNumber = normalizePhoneNumber(request.getPhoneNumber());
+
+        if (userRepository.existsByEmailAndIdNot(email, user.getId())) {
+            throw new DuplicateResourceException("Email Already Exists!");
+        }
+        if (userRepository.existsByPhoneNumberAndIdNot(phoneNumber, user.getId())) {
+            throw new DuplicateResourceException("Phone Number is Already Exists!");
+        }
+
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setEmail(email);
+        user.setPhoneNumber(phoneNumber);
+
+        member.setUpdatedAt(LocalDateTime.now());
+        
+        userRepository.save(user);
+        Member savedMember = memberRepository.save(member);
+        return buildMemberResponse(savedMember);
+    }
+
+    @Transactional
+    public void deactivateMember(Long id , User currentUser){
+        validateId(id);
+        Member member = findMemberOrThrow(id);
+
+        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+        Boolean isOwner = member.getUser().getId().equals(currentUser.getId());
+        if (!isAdmin && !isOwner) {
+            throw new ResourceAccessDeniedException("You can only deactivate your own profile!");
+        }
+
+        if (!member.isActive()) {
+            return ;
+        }
+        member.setActive(false);
+        member.setUpdatedAt(LocalDateTime.now());
+        User user = member.getUser();
+        user.setActive(false);
+        user.setTokenVersion(user.getTokenVersion());
+
+        userRepository.save(user);
+        memberRepository.save(member);
+    }
+
+    @Transactional
+    public MemberResponse reactivateMember(Long id){
+        validateId(id);
+        Member member = findMemberOrThrow(id);
+        if (member.isActive()) {
+            return buildMemberResponse(member);
+        }
+
+        member.setActive(true);
+        member.setUpdatedAt(LocalDateTime.now());
+        User user = member.getUser();
+        user.setActive(true);
+
+        userRepository.save(user);
+        Member savedMember = memberRepository.save(member);
+        return buildMemberResponse(savedMember);
+    }
+
+
+    private Member findMemberOrThrow(Long id){
+        return memberRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Member Not Found with id: " + id));
+    }
+
+    private void validateId(Long id){
+        if (id == 0 || id <= 0) {
+            throw new ValidationException("Member Id must be positive number!");
+        }
+    }
 
     private User buildUserAccount(CreateMemberRequest request , String email , String phone){
         User user = new User();
