@@ -2,7 +2,6 @@ package com.gym.GymManagementSystem.Controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.gym.GymManagementSystem.DTO.Request.CreateMemberRequest;
 import com.gym.GymManagementSystem.DTO.Request.UpdateMemberRequest;
@@ -12,9 +11,9 @@ import com.gym.GymManagementSystem.Service.MemberService;
 
 import jakarta.validation.Valid;
 
-import java.net.URI;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,10 +40,8 @@ public class MemberController {
     @PostMapping
     public ResponseEntity<MemberResponse> registerMember (@Valid @RequestBody CreateMemberRequest request ) {
         MemberResponse response = memberService.registerMember(request);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest().
-        path("/{id}").buildAndExpand(response.getId()).toUri();
-
-        return ResponseEntity.created(location).body(response);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping()
@@ -73,7 +70,7 @@ public class MemberController {
     }
     
     @PatchMapping("/{id}/reactivate")
-    @PreAuthorize("HasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<MemberResponse> reactivateMember(@PathVariable Long id ){
         return ResponseEntity.ok(memberService.reactivateMember(id));
     }
