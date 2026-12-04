@@ -10,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -33,6 +34,11 @@ public class Trainer {
     @OneToOne(fetch = FetchType.LAZY , optional = false)
     @JoinColumn(name = "user_id", nullable = false , unique = true)
     private  User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "specialization_id")
+    private Specialization specialization;
+
 
     @Column(name = "certification_number" , nullable = false , unique = true , length = 50)
     private String certificationNumber;

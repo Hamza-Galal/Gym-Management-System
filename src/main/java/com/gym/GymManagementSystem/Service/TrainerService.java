@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gym.GymManagementSystem.DTO.Request.AssignSpecializationRequest;
 import com.gym.GymManagementSystem.DTO.Request.CreateTrainerRequest;
 import com.gym.GymManagementSystem.DTO.Request.UpdateTrainerRequest;
 import com.gym.GymManagementSystem.DTO.Response.TrainerResponse;
@@ -18,9 +19,11 @@ import com.gym.GymManagementSystem.Exception.BusinessRuleException;
 import com.gym.GymManagementSystem.Exception.DuplicateResourceException;
 import com.gym.GymManagementSystem.Exception.ResourceNotFoundException;
 import com.gym.GymManagementSystem.Exception.ValidationException;
+import com.gym.GymManagementSystem.Model.Specialization;
 import com.gym.GymManagementSystem.Model.Trainer;
 import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Model.Enums.Role;
+import com.gym.GymManagementSystem.Repository.SpecializationRepository;
 import com.gym.GymManagementSystem.Repository.TrainerRepository;
 import com.gym.GymManagementSystem.Repository.UserRepository;
 
@@ -31,6 +34,7 @@ import lombok.AllArgsConstructor;
 public class TrainerService {
     private final TrainerRepository trainerRepository;
     private final UserRepository userRepository;
+    private final SpecializationRepository specializationRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
@@ -163,8 +167,27 @@ public class TrainerService {
         return  buildTrainerResponse(savedTrainer, true);
     }
 
+    @Transactional
+    public TrainerResponse assignSpecialization(Long trainerId , AssignSpecializationRequest request){
+        validateId(trainerId);
+        Trainer trainer = findTrainerOrThrow(trainerId);
+        Specialization specialization = specializationRepository.findById(request.getSpecializationId()).
+        orElseThrow(()-> new ResourceNotFoundException("Specialization Not found with id: " + request.getSpecializationId()));
+        trainer.setSpecialization(specialization);
+        trainer.setUpdatedAt(LocalDateTime.now());
+        Trainer saved = trainerRepository.save(trainer);
+        return buildTrainerResponse(saved, true);
+    }
 
+    @Transactional(readOnly = true)
+    public List<TrainerResponse> getTrainersBySpecialization(Long specializationId , User currentUser){
+        boolean isAdmin = isAdmin(currentUser);
 
+        List<Trainer> trainers = isAdmin ? trainerRepository.findBySpecializationId(specializationId): trainerRepository.findBySpecializationIdAndActiveTrue(specializationId);
+        
+        return  trainers.stream().map(trainer -> buildTrainerResponse(trainer, isAdmin || isOwner(trainer, currentUser))).
+        toList();
+    }
 
     private boolean hasUpcomingActiveSessions(Trainer trainer) {
         return false;
@@ -225,6 +248,11 @@ public class TrainerService {
         response.setExperienceYears(trainer.getExperienceYears());
         response.setActive(trainer.isActive());
 
+        if (trainer.getSpecialization() != null) {
+            response.setSpecializationId(trainer.getSpecialization().getId());
+            response.setSpecializationName(trainer.getSpecialization().getName());
+            response.setSepcializationDescription(trainer.getSpecialization().getDescription());
+        }
         if (includePrivateData) {
             response.setCertificationNumber(trainer.getCertificationNumber());
             response.setEmail(user.getEmail());

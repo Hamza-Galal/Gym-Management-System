@@ -24,6 +24,10 @@ public class TrainerResponse {
     private int experienceYears;
     private boolean active;
 
+    private Long specializationId;
+    private String specializationName;
+    private String sepcializationDescription;
+
     private String certificationNumber;
     private String email;
     private String phoneNumber;

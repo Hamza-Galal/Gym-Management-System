@@ -3,6 +3,7 @@ package com.gym.GymManagementSystem.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gym.GymManagementSystem.DTO.Request.AssignSpecializationRequest;
 import com.gym.GymManagementSystem.DTO.Request.CreateTrainerRequest;
 import com.gym.GymManagementSystem.DTO.Request.UpdateTrainerRequest;
 import com.gym.GymManagementSystem.DTO.Response.TrainerResponse;
@@ -74,5 +75,10 @@ public class TrainerController {
         return ResponseEntity.ok(trainerService.reactivateTrainer(id));
     }
     
-    
+    @PutMapping("/{id}/specialization")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<TrainerResponse> assignSpecialization (@PathVariable Long id,@Valid @RequestBody AssignSpecializationRequest request) {    
+        return ResponseEntity.ok(trainerService.assignSpecialization(id, request));
+    }
+
 }
