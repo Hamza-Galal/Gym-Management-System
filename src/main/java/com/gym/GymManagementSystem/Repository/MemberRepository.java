@@ -8,6 +8,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.gym.GymManagementSystem.Model.Member;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 public interface MemberRepository extends JpaRepository<Member , Long> {
 
     @Override
@@ -17,4 +22,7 @@ public interface MemberRepository extends JpaRepository<Member , Long> {
     @Override
     @EntityGraph(attributePaths = "user")
     Optional<Member> findById(Long id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM Member m WHERE m.id = :id")
+    Optional<Member> findByIdForUpdate(@Param("id") Long id);
 }

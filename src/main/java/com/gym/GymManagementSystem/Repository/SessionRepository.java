@@ -1,0 +1,44 @@
+package com.gym.GymManagementSystem.Repository;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.gym.GymManagementSystem.Model.TrainingSession;
+import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
+
+public interface SessionRepository extends JpaRepository<TrainingSession, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = {"member.user", "trainer.user"})
+    Optional<TrainingSession> findById(Long id);
+
+    
+    @Query("""
+            SELECT COUNT(s) > 0 FROM TrainingSession s
+            WHERE s.trainer.id = :trainerId
+              AND s.status <> :excluded
+              AND s.startTime < :endTime
+              AND s.endTime > :startTime
+            """)
+    boolean existsTrainerOverlap(@Param("trainerId") Long trainerId,
+                                 @Param("startTime") LocalDateTime startTime,
+                                 @Param("endTime") LocalDateTime endTime,
+                                 @Param("excluded") SessionStatus excluded);
+
+    @Query("""
+            SELECT COUNT(s) > 0 FROM TrainingSession s
+            WHERE s.member.id = :memberId
+              AND s.status <> :excluded
+              AND s.startTime < :endTime
+              AND s.endTime > :startTime
+            """)
+    boolean existsMemberOverlap(@Param("memberId") Long memberId,
+                                @Param("startTime") LocalDateTime startTime,
+                                @Param("endTime") LocalDateTime endTime,
+                                @Param("excluded") SessionStatus excluded);
+}
