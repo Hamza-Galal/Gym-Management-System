@@ -1,10 +1,15 @@
 package com.gym.GymManagementSystem.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -119,6 +124,90 @@ public class SessionService {
         return buildResponse(session);
     }
 
+    @Transactional(readOnly = true)
+public List<SessionResponse> getAllSessions(String status, String startDate, String endDate, User currentUser) {
+    if (currentUser.getRole() != Role.ADMIN) {
+        throw new ResourceAccessDeniedException("Only admins can view all sessions!");
+    }
+    SessionFilter f = parseFilter(status, startDate, endDate);
+    return toResponses(sessionRepository.search(f.statuses(), f.from(), f.to()));
+}
+
+@Transactional(readOnly = true)
+public List<SessionResponse> getMemberSessions(Long memberId, String status, String startDate,
+                                               String endDate, User currentUser) {
+    validateId(memberId, "Member id");
+    SessionFilter f = parseFilter(status, startDate, endDate);
+
+    Member member = memberRepository.findById(memberId)
+            .orElseThrow(() -> new ResourceNotFoundException("Member Not found with id: " + memberId));
+
+    boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+    boolean isOwner = member.getUser().getId().equals(currentUser.getId());
+    if (!isAdmin && !isOwner) {
+        throw new ResourceAccessDeniedException("You can only view your own sessions!");
+    }
+    return toResponses(sessionRepository.searchByMember(memberId, f.statuses(), f.from(), f.to()));
+}
+
+@Transactional(readOnly = true)
+public List<SessionResponse> getTrainerSessions(Long trainerId, String status, String startDate,
+                                                String endDate, User currentUser) {
+    validateId(trainerId, "Trainer id");
+    SessionFilter f = parseFilter(status, startDate, endDate);
+
+    Trainer trainer = trainerRepository.findById(trainerId)
+            .orElseThrow(() -> new ResourceNotFoundException("Trainer Not found with id: " + trainerId));
+
+    boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+    boolean isOwner = trainer.getUser().getId().equals(currentUser.getId());
+    if (!isAdmin && !isOwner) {
+        throw new ResourceAccessDeniedException("You can only view your own sessions!");
+    }
+    return toResponses(sessionRepository.searchByTrainer(trainerId, f.statuses(), f.from(), f.to()));
+}
+
+private record SessionFilter(Collection<SessionStatus> statuses, LocalDateTime from, LocalDateTime to) {}
+
+private SessionFilter parseFilter(String status, String startDate, String endDate) {
+    Collection<SessionStatus> statuses = Arrays.asList(SessionStatus.values());
+    if (status != null && !status.isBlank()) {
+        try {
+            statuses = List.of(SessionStatus.valueOf(status.trim().toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException e) {
+            String allowed = Arrays.stream(SessionStatus.values())
+        .map(sessionStatus -> String.valueOf(sessionStatus))
+        .collect(Collectors.joining(", "));
+            throw new ValidationException("Invalid status '" + status + "'. Allowed values: " + allowed);
+        }
+    }
+
+    LocalDate start = parseDate(startDate, "Start date");
+    LocalDate end = parseDate(endDate, "End date");
+    if (start != null && end != null && start.isAfter(end)) {
+        throw new ValidationException("Start date must not be after end date!");
+    }
+
+    LocalDateTime from = start != null ? start.atStartOfDay() : LocalDateTime.of(1900, 1, 1, 0, 0);
+    LocalDateTime to = end != null ? end.plusDays(1).atStartOfDay() : LocalDateTime.of(9999, 1, 1, 0, 0);
+    return new SessionFilter(statuses, from, to);
+}
+
+    private LocalDate parseDate(String value, String field) {
+    if (value == null || value.isBlank()) {
+        return null;
+    }
+    try {
+        return LocalDate.parse(value.trim());
+    } catch (DateTimeParseException e) {
+        throw new ValidationException("Invalid " + field + " '" + value
+                + "'. Use format yyyy-MM-dd (e.g. 2026-12-14)");
+    }
+}
+
+    private List<SessionResponse> toResponses(List<TrainingSession> sessions) {
+        return sessions.stream().map(this::buildResponse).toList();
+}
     
     private boolean isWithinWorkingHours(Long trainerId, LocalDateTime start, LocalDateTime end) {
         List<TrainerAvailability> windows = availabilityRepository
@@ -128,7 +217,7 @@ public class SessionService {
         LocalTime target = end.toLocalTime();
         for (TrainerAvailability window : windows) {
             if (window.getStartTime().isAfter(covered)) {
-                break; // gap in working hours
+                break; 
             }
             if (window.getEndTime().isAfter(covered)) {
                 covered = window.getEndTime();

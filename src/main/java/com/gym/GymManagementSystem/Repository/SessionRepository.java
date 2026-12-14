@@ -1,6 +1,8 @@
 package com.gym.GymManagementSystem.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -43,4 +45,41 @@ public interface SessionRepository extends JpaRepository<TrainingSession, Long> 
                                 @Param("startTime") LocalDateTime startTime,
                                 @Param("endTime") LocalDateTime endTime,
                                 @Param("excluded") SessionStatus excluded);
+
+    @Query("""
+        SELECT s FROM TrainingSession s
+        WHERE s.status IN :statuses
+          AND s.startTime >= :from
+          AND s.startTime < :to
+        ORDER BY s.startTime ASC, s.id ASC
+        """)
+      List<TrainingSession> search(@Param("statuses") Collection<SessionStatus> statuses,
+                             @Param("from") LocalDateTime from,
+                             @Param("to") LocalDateTime to);
+
+    @Query("""
+        SELECT s FROM TrainingSession s
+        WHERE s.member.id = :memberId
+          AND s.status IN :statuses
+          AND s.startTime >= :from
+          AND s.startTime < :to
+        ORDER BY s.startTime ASC, s.id ASC
+        """)
+       List<TrainingSession> searchByMember(@Param("memberId") Long memberId,
+                                     @Param("statuses") Collection<SessionStatus> statuses,
+                                     @Param("from") LocalDateTime from,
+                                     @Param("to") LocalDateTime to);
+
+    @Query("""
+        SELECT s FROM TrainingSession s
+        WHERE s.trainer.id = :trainerId
+          AND s.status IN :statuses
+          AND s.startTime >= :from
+          AND s.startTime < :to
+        ORDER BY s.startTime ASC, s.id ASC
+        """)
+       List<TrainingSession> searchByTrainer(@Param("trainerId") Long trainerId,
+                                      @Param("statuses") Collection<SessionStatus> statuses,
+                                      @Param("from") LocalDateTime from,
+                                      @Param("to") LocalDateTime to);
 }
