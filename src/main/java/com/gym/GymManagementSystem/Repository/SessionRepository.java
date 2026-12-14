@@ -13,6 +13,8 @@ import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
 
 public interface SessionRepository extends JpaRepository<TrainingSession, Long> {
 
+
+  boolean existsByTrainerIdAndStatusAndEndTimeAfter(Long trainerId, SessionStatus status, LocalDateTime time);
     @Override
     @EntityGraph(attributePaths = {"member.user", "trainer.user"})
     Optional<TrainingSession> findById(Long id);

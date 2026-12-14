@@ -46,7 +46,8 @@ public class AvailabilityController {
         return ResponseEntity.ok(service.getAvailability(trainerId, day, currentUser));
     }
 
-    @DeleteMapping()
+    @DeleteMapping("/{availabilityId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteAvailability(@PathVariable Long trainerId , @PathVariable Long availabilityId){
         service.deleteAvailability(trainerId, availabilityId);
         return ResponseEntity.noContent().build();

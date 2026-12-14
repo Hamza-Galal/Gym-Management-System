@@ -60,8 +60,7 @@ public class AvailabilityService {
     public List<AvailabilityResponse> getAvailability(Long trainerId ,String dayOfWeek , User currentUser){
         validateId(trainerId);
         Trainer trainer = findTrainerOrThrow(trainerId);
-        
-        if (currentUser.getRole()!= Role.ADMIN && trainer.isActive()) {
+        if (currentUser.getRole()!= Role.ADMIN && !trainer.isActive()) {
             throw new ResourceNotFoundException("Trainer Not fond with id: "+ trainerId);
         }
 

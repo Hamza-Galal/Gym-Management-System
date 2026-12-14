@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gym.GymManagementSystem.DTO.Request.CreateSessionRequest;
 import com.gym.GymManagementSystem.DTO.Response.SessionResponse;
+import com.gym.GymManagementSystem.Exception.BusinessRuleException;
 import com.gym.GymManagementSystem.Exception.InvalidSessionTimeException;
 import com.gym.GymManagementSystem.Exception.ResourceAccessDeniedException;
 import com.gym.GymManagementSystem.Exception.ResourceNotFoundException;
@@ -70,8 +71,11 @@ public class SessionService {
         Trainer trainer = trainerRepository.findByIdForUpdate(request.getTrainerId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Trainer Not Found with id: " + request.getTrainerId()));
-
-    
+        
+        if (!member.isActive() || !trainer.isActive()) {
+         throw new BusinessRuleException("Member and trainer must both be active");
+        }
+                    
         if (!start.isAfter(LocalDateTime.now())) {
             throw new InvalidSessionTimeException("Session start time must be in the future!");
         }

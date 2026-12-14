@@ -209,5 +209,49 @@ public class GlobalExceptionHandler {
 
             return  ResponseEntity.status(HttpStatus.CONFLICT).body(response);
         }
+    
+    @ExceptionHandler(SessionConflictException.class)
+        public ResponseEntity<ErrorResponse> handleSessionConflictException(
+            SessionConflictException ex,
+            HttpServletRequest request
+            ){
+        ErrorResponse response = new ErrorResponse();
+        response.setTimeStamp(LocalDateTime.now());
+        response.setStatus(409);
+        response.setError("Conflict");
+        response.setMessage(ex.getMessage());
+        response.setPath(request.getRequestURI());
 
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(TrainerUnavailableException.class)
+        public ResponseEntity<ErrorResponse> handleTrainerUnavailableException(
+            TrainerUnavailableException ex,
+            HttpServletRequest request
+        ){
+        ErrorResponse response = new ErrorResponse();
+        response.setTimeStamp(LocalDateTime.now());
+        response.setStatus(409);
+        response.setError("Conflict");
+        response.setMessage(ex.getMessage());
+        response.setPath(request.getRequestURI());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(InvalidSessionTimeException.class)
+        public ResponseEntity<ErrorResponse> handleInvalidSessionTimeException(
+            InvalidSessionTimeException ex,
+            HttpServletRequest request
+         ){
+        ErrorResponse response = new ErrorResponse();
+        response.setTimeStamp(LocalDateTime.now());
+        response.setStatus(400);
+        response.setError("Bad Request");
+        response.setMessage(ex.getMessage());
+        response.setPath(request.getRequestURI());
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }

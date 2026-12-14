@@ -128,7 +128,7 @@ public class MemberService {
         member.setUpdatedAt(LocalDateTime.now());
         User user = member.getUser();
         user.setActive(false);
-        user.setTokenVersion(user.getTokenVersion());
+        user.setTokenVersion(user.getTokenVersion() + 1);
 
         userRepository.save(user);
         memberRepository.save(member);

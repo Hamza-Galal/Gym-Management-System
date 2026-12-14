@@ -23,6 +23,8 @@ import com.gym.GymManagementSystem.Model.Specialization;
 import com.gym.GymManagementSystem.Model.Trainer;
 import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Model.Enums.Role;
+import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
+import com.gym.GymManagementSystem.Repository.SessionRepository;
 import com.gym.GymManagementSystem.Repository.SpecializationRepository;
 import com.gym.GymManagementSystem.Repository.TrainerRepository;
 import com.gym.GymManagementSystem.Repository.UserRepository;
@@ -33,6 +35,7 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class TrainerService {
     private final TrainerRepository trainerRepository;
+    private final SessionRepository sessionRepository;
     private final UserRepository userRepository;
     private final SpecializationRepository specializationRepository;
     private final PasswordEncoder passwordEncoder;
@@ -143,7 +146,7 @@ public class TrainerService {
         trainer.setUpdatedAt(LocalDateTime.now());
         User user = trainer.getUser();
         user.setActive(false);
-        user.setTokenVersion(user.getTokenVersion());
+        user.setTokenVersion(user.getTokenVersion() + 1);
         
         userRepository.save(user);
         trainerRepository.save(trainer);
@@ -190,8 +193,9 @@ public class TrainerService {
     }
 
     private boolean hasUpcomingActiveSessions(Trainer trainer) {
-        return false;
-    }
+            return sessionRepository.existsByTrainerIdAndStatusAndEndTimeAfter(
+            trainer.getId(), SessionStatus.SCHEDULED, LocalDateTime.now());
+}
 
     private Trainer findTrainerOrThrow(Long id){
         return trainerRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Trainer Not Found with id: " + id));
