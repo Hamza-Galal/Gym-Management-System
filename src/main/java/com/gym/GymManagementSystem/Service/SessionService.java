@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,11 @@ import com.gym.GymManagementSystem.Model.TrainingSession;
 import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Model.Enums.Role;
 import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
+import com.gym.GymManagementSystem.Pagination.PageResponse;
+import com.gym.GymManagementSystem.Pagination.PaginationParams;
+import com.gym.GymManagementSystem.Pagination.PaginationValidator;
+import com.gym.GymManagementSystem.Pagination.SortParams;
+import com.gym.GymManagementSystem.Pagination.SortWhiteLists;
 import com.gym.GymManagementSystem.Repository.AvailabilityRepository;
 import com.gym.GymManagementSystem.Repository.MemberRepository;
 import com.gym.GymManagementSystem.Repository.MembershipRepository;
@@ -57,6 +63,8 @@ public class SessionService {
     private final TrainerRepository trainerRepository;
     private final AvailabilityRepository availabilityRepository;
     private final MembershipRepository membershipRepository;
+    private final PaginationValidator paginationValidator;
+
     private static final Map<SessionStatus, Set<SessionStatus>> TRANSITIONS = Map.of(
         SessionStatus.SCHEDULED, Set.of(SessionStatus.CONFIRMED, SessionStatus.CANCELLED),
         SessionStatus.CONFIRMED, Set.of(SessionStatus.CANCELLED, SessionStatus.COMPLETED,
@@ -154,13 +162,19 @@ public class SessionService {
         return buildResponse(session);
     }
 
-    @Transactional(readOnly = true)
-public List<SessionResponse> getAllSessions(String status, String startDate, String endDate, User currentUser) {
+   @Transactional(readOnly = true)
+    public PageResponse<SessionResponse> getAllSessions(String status, String startDate, String endDate,
+                                                    Integer page, Integer size, String sort,
+                                                    User currentUser) {
     if (currentUser.getRole() != Role.ADMIN) {
         throw new ResourceAccessDeniedException("Only admins can view all sessions!");
     }
     SessionFilter f = parseFilter(status, startDate, endDate);
-    return toResponses(sessionRepository.search(f.statuses(), f.from(), f.to()));
+    PaginationParams params = paginationValidator.validate(page, size);
+    Sort order = SortParams.parse(sort, SortWhiteLists.SESSIONS, Sort.by("startTime", "id"));
+
+    var result = sessionRepository.search(f.statuses(), f.from(), f.to(), params.toPageable(order));
+    return PageResponse.from(result, params, this::buildResponse);
 }
 
 @Transactional(readOnly = true)

@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -97,8 +99,28 @@ boolean existsByTrainerIdAndStatusInAndEndTimeAfter(Long trainerId, Collection<S
           AND s.startTime < :dayEnd
           AND s.endTime > :dayStart
         """)
-List<TrainingSession> findActiveByTrainerAndDay(@Param("trainerId") Long trainerId,
-                                                @Param("dayStart") LocalDateTime dayStart,
-                                                @Param("dayEnd") LocalDateTime dayEnd,
-                                                @Param("excluded") SessionStatus excluded);                                  
+List<TrainingSession> findActiveByTrainerAndDay(@Param("trainerId") Long trainerId, @Param("dayStart") LocalDateTime dayStart, @Param("dayEnd") LocalDateTime dayEnd,
+  @Param("excluded") SessionStatus excluded);
+  
+  @Query(value = """
+        SELECT s FROM TrainingSession s
+        JOIN FETCH s.member m
+        JOIN FETCH m.user
+        JOIN FETCH s.trainer t
+        JOIN FETCH t.user
+        WHERE s.status IN :statuses
+          AND s.startTime >= :from
+          AND s.startTime < :to
+        """,
+       countQuery = """
+        SELECT COUNT(s) FROM TrainingSession s
+        WHERE s.status IN :statuses
+          AND s.startTime >= :from
+          AND s.startTime < :to
+        """)
+Page<TrainingSession> search(@Param("statuses") Collection<SessionStatus> statuses,
+                             @Param("from") LocalDateTime from,
+                             @Param("to") LocalDateTime to,
+                             Pageable pageable);
+
 }

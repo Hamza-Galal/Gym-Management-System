@@ -1,17 +1,19 @@
 package com.gym.GymManagementSystem.Controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.gym.GymManagementSystem.DTO.Request.CreateMemberRequest;
 import com.gym.GymManagementSystem.DTO.Request.UpdateMemberRequest;
 import com.gym.GymManagementSystem.DTO.Response.MemberResponse;
 import com.gym.GymManagementSystem.Model.User;
+import com.gym.GymManagementSystem.Pagination.MemberSearchCriteria;
+import com.gym.GymManagementSystem.Pagination.PageResponse;
 import com.gym.GymManagementSystem.Service.MemberService;
 
 import jakarta.validation.Valid;
 
-import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,10 +48,14 @@ public class MemberController {
 
     @GetMapping()
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<MemberResponse>> getAllMembers() {
-        return ResponseEntity.ok(memberService.getAllMembers());
-    }
-
+    public ResponseEntity<PageResponse<MemberResponse>> getAllMembers(
+        @RequestParam(required = false) String name,
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size,
+        @RequestParam(required = false) String sort) {
+    return ResponseEntity.ok(memberService.getAllMembers(
+            new MemberSearchCriteria(name), page, size, sort));
+}
     @GetMapping("/{id}")
     public ResponseEntity<MemberResponse> getMemberById(@PathVariable Long id , @AuthenticationPrincipal User currentUser) {
         

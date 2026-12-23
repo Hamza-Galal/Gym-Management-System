@@ -1,6 +1,7 @@
 package com.gym.GymManagementSystem.Controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.gym.GymManagementSystem.DTO.Request.AssignSpecializationRequest;
@@ -8,11 +9,12 @@ import com.gym.GymManagementSystem.DTO.Request.CreateTrainerRequest;
 import com.gym.GymManagementSystem.DTO.Request.UpdateTrainerRequest;
 import com.gym.GymManagementSystem.DTO.Response.TrainerResponse;
 import com.gym.GymManagementSystem.Model.User;
+import com.gym.GymManagementSystem.Pagination.PageResponse;
+import com.gym.GymManagementSystem.Pagination.TrainerSearchCriteria;
 import com.gym.GymManagementSystem.Service.TrainerService;
 
 import jakarta.validation.Valid;
 
-import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -45,10 +47,17 @@ public class TrainerController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     
-    @GetMapping()
-    public ResponseEntity<List<TrainerResponse>> getAllTrainers (@AuthenticationPrincipal User currentUser) {
-        return ResponseEntity.ok(trainerService.getAllTrainers(currentUser));
-    }
+   @GetMapping()
+    public ResponseEntity<PageResponse<TrainerResponse>> getAllTrainers(
+        @RequestParam(required = false) String name,
+        @RequestParam(required = false) String specialization,
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size,
+        @RequestParam(required = false) String sort,
+        @AuthenticationPrincipal User currentUser) {
+    return ResponseEntity.ok(trainerService.getAllTrainers(
+            new TrainerSearchCriteria(name, specialization), page, size, sort, currentUser));
+}
 
     @GetMapping("/{id}")
     public ResponseEntity<TrainerResponse> getTrainerById(@PathVariable Long id , @AuthenticationPrincipal User currentUser ) {

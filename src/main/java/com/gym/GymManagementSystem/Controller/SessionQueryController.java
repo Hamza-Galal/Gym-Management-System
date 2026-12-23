@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.gym.GymManagementSystem.DTO.Response.SessionResponse;
 import com.gym.GymManagementSystem.Model.User;
+import com.gym.GymManagementSystem.Pagination.PageResponse;
 import com.gym.GymManagementSystem.Service.SessionService;
 
 @RestController
@@ -23,14 +24,18 @@ public class SessionQueryController {
         this.service = service;
     }
 
-    @GetMapping("/sessions")
-    public ResponseEntity<List<SessionResponse>> getAllSessions(
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate,
-            @AuthenticationPrincipal User currentUser) {
-        return ResponseEntity.ok(service.getAllSessions(status, startDate, endDate, currentUser));
-    }
+   @GetMapping("/sessions")
+    public ResponseEntity<PageResponse<SessionResponse>> getAllSessions(
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String startDate,
+        @RequestParam(required = false) String endDate,
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size,
+        @RequestParam(required = false) String sort,
+        @AuthenticationPrincipal User currentUser) {
+    return ResponseEntity.ok(service.getAllSessions(
+            status, startDate, endDate, page, size, sort, currentUser));
+}
 
     @GetMapping("/members/{memberId}/sessions")
     public ResponseEntity<List<SessionResponse>> getMemberSessions(

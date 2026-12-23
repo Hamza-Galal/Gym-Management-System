@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,13 @@ import com.gym.GymManagementSystem.Model.Trainer;
 import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Model.Enums.Role;
 import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
+import com.gym.GymManagementSystem.Pagination.PageResponse;
+import com.gym.GymManagementSystem.Pagination.PaginationParams;
+import com.gym.GymManagementSystem.Pagination.PaginationValidator;
+import com.gym.GymManagementSystem.Pagination.SearchText;
+import com.gym.GymManagementSystem.Pagination.SortParams;
+import com.gym.GymManagementSystem.Pagination.SortWhiteLists;
+import com.gym.GymManagementSystem.Pagination.TrainerSearchCriteria;
 import com.gym.GymManagementSystem.Repository.SessionRepository;
 import com.gym.GymManagementSystem.Repository.SpecializationRepository;
 import com.gym.GymManagementSystem.Repository.TrainerRepository;
@@ -39,6 +47,8 @@ public class TrainerService {
     private final UserRepository userRepository;
     private final SpecializationRepository specializationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PaginationValidator paginationValidator;
+
 
     @Transactional
     public TrainerResponse registerTrainer(CreateTrainerRequest request){
@@ -67,14 +77,21 @@ public class TrainerService {
     }
     
     @Transactional(readOnly = true)
-    public List<TrainerResponse> getAllTrainers(User currentUser){
-        boolean isAdmin = isAdmin(currentUser);
+    public PageResponse<TrainerResponse> getAllTrainers(TrainerSearchCriteria criteria, Integer page,
+                                                    Integer size, String sort, User currentUser) {
+    PaginationParams params = paginationValidator.validate(page, size);
+    Sort order = SortParams.parse(sort, SortWhiteLists.TRAINERS, Sort.by("id"));
+    boolean isAdmin = isAdmin(currentUser);
 
-        List<Trainer> trainers = isAdmin ? trainerRepository.findAll() : trainerRepository.findByActiveTrue();
+    var result = trainerRepository.search(
+            SearchText.containsPattern(criteria.name()),
+            SearchText.normalize(criteria.specialization()),
+            !isAdmin,
+            params.toPageable(order));
 
-        return  trainers.stream().
-        map(trainer -> buildTrainerResponse(trainer, isAdmin || isOwner(trainer, currentUser))).toList();
-    }
+    return PageResponse.from(result, params,
+            trainer -> buildTrainerResponse(trainer, isAdmin || isOwner(trainer, currentUser)));
+        }
     
     @Transactional(readOnly = true)
     public TrainerResponse getTrainerById(Long id , User currentUser){

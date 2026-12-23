@@ -2,9 +2,9 @@ package com.gym.GymManagementSystem.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +19,13 @@ import com.gym.GymManagementSystem.Exception.ValidationException;
 import com.gym.GymManagementSystem.Model.Member;
 import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Model.Enums.Role;
+import com.gym.GymManagementSystem.Pagination.MemberSearchCriteria;
+import com.gym.GymManagementSystem.Pagination.PageResponse;
+import com.gym.GymManagementSystem.Pagination.PaginationParams;
+import com.gym.GymManagementSystem.Pagination.PaginationValidator;
+import com.gym.GymManagementSystem.Pagination.SearchText;
+import com.gym.GymManagementSystem.Pagination.SortParams;
+import com.gym.GymManagementSystem.Pagination.SortWhiteLists;
 import com.gym.GymManagementSystem.Repository.MemberRepository;
 import com.gym.GymManagementSystem.Repository.UserRepository;
 
@@ -30,6 +37,8 @@ public class MemberService {
     private final MemberRepository memberRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PaginationValidator paginationValidator;
+
 
 
     @Transactional
@@ -65,11 +74,17 @@ public class MemberService {
         return buildMemberResponse(member);
     }
 
-    @Transactional(readOnly = true)
-    public List<MemberResponse> getAllMembers(){
-        return memberRepository.findAll().stream().map(this::buildMemberResponse).toList();
-    }
+  @Transactional(readOnly = true)
+    public PageResponse<MemberResponse> getAllMembers(MemberSearchCriteria criteria, Integer page,
+                                                  Integer size, String sort) {
+    PaginationParams params = paginationValidator.validate(page, size);
+    Sort order = SortParams.parse(sort, SortWhiteLists.MEMBERS, Sort.by("id"));
 
+    var result = memberRepository.search(
+            SearchText.containsPattern(criteria.name()), params.toPageable(order));
+
+    return PageResponse.from(result, params, this::buildMemberResponse);
+}
     @Transactional
     public MemberResponse updateMember(Long id , UpdateMemberRequest request , User currentUser){
         validateId(id);
