@@ -16,7 +16,6 @@ public class CreateSessionRequest {
     @Positive(message = "Trainer id must be a positive number!")
     private Long trainerId;
 
-    // ISO local date-time, e.g. 2026-12-14T10:00
     @NotBlank(message = "Start time is required!")
     private String startTime;
 
