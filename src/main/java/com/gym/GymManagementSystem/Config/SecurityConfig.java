@@ -73,7 +73,7 @@ public class SecurityConfig {
                                 org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll().requestMatchers(
                                 org.springframework.http.HttpMethod.POST,
                                 "/api/auth/login",
-                        "/api/members").permitAll().anyRequest().authenticated()).addFilterBefore(jwtAuthenticationFilter,
+                        "/api/members").permitAll().requestMatchers("/error").permitAll().anyRequest().authenticated()).addFilterBefore(jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class);
          return http.build();
     }

@@ -5,6 +5,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -71,7 +72,11 @@ public class AvailabilityService {
         else{
             list = availabilityRepository.findByTrainerIdAndDayOfWeekOrderByStartTimeAsc(trainerId, parseDay(dayOfWeek));
         }
-        return list.stream().map(this::buildResponse).toList();
+        return list.stream()
+        .sorted(Comparator.comparing(TrainerAvailability::getDayOfWeek)
+                .thenComparing(TrainerAvailability::getStartTime))
+        .map(this::buildResponse)
+        .toList();
     }
 
     @Transactional

@@ -30,6 +30,8 @@ boolean existsByTrainerIdAndStatusInAndEndTimeAfter(Long trainerId, Collection<S
     @EntityGraph(attributePaths = {"member.user", "trainer.user"})
     Optional<TrainingSession> findById(Long id);
 
+    boolean existsByMemberIdAndStatusInAndEndTimeAfter(
+        Long memberId, Collection<SessionStatus> statuses, LocalDateTime time);
     
     @Query("""
             SELECT COUNT(s) > 0 FROM TrainingSession s

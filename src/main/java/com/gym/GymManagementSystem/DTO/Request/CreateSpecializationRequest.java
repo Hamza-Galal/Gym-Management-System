@@ -13,7 +13,7 @@ public class CreateSpecializationRequest {
     private String name;
 
     @NotBlank(message = "description is required!")
-    @Size(max = 150 , message = "description must not exceed 100 characters!")
+    @Size(max = 150 , message = "description must not exceed 150 characters!")
     private String description;
 
 }

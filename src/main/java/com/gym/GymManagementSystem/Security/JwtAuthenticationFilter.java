@@ -48,26 +48,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         String token = authHeader.substring(7);
         try {
-            String email = jwtService.extractEmail(token);
-            Integer tokenVersion = jwtService.extractTokenVersion(token);
-            User user = userRepository.findByEmail(email)
+    Long userId = jwtService.extractUserId(token);
+    Integer tokenVersion = jwtService.extractTokenVersion(token);
+
+    User user = userRepository.findById(userId)
             .orElseThrow(() -> new InvalidTokenException("Invalid or expired token"));
-            
-            if (!user.isActive()) {
-                throw new InvalidTokenException("Invalid or expired token");
-            }
 
-            if (tokenVersion == null || !tokenVersion.equals(user.getTokenVersion())) {
-                throw new InvalidTokenException("Invalid or expired token");
-            }
+    if (!user.isActive()) {
+        throw new InvalidTokenException("Invalid or expired token");
+    }
+    if (tokenVersion == null || !tokenVersion.equals(user.getTokenVersion())) {
+        throw new InvalidTokenException("Invalid or expired token");
+    }
 
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                CustomUserDetails userDetails = new CustomUserDetails(user);
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(user, null , userDetails.getAuthorities());
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            }
-
-        } catch (JwtException | IllegalArgumentException exception) {
+    if (SecurityContextHolder.getContext().getAuthentication() == null) {
+        CustomUserDetails userDetails = new CustomUserDetails(user);
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(user, null, userDetails.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+    }catch (JwtException | IllegalArgumentException exception) {
             handleInvalidToken(response , request);
             return ;
         }

@@ -2,6 +2,7 @@ package com.gym.GymManagementSystem.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 
 import org.springframework.data.domain.Sort;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.gym.GymManagementSystem.DTO.Request.CreateMemberRequest;
 import com.gym.GymManagementSystem.DTO.Request.UpdateMemberRequest;
 import com.gym.GymManagementSystem.DTO.Response.MemberResponse;
+import com.gym.GymManagementSystem.Exception.BusinessRuleException;
 import com.gym.GymManagementSystem.Exception.DuplicateResourceException;
 import com.gym.GymManagementSystem.Exception.ResourceAccessDeniedException;
 import com.gym.GymManagementSystem.Exception.ResourceNotFoundException;
@@ -19,6 +21,7 @@ import com.gym.GymManagementSystem.Exception.ValidationException;
 import com.gym.GymManagementSystem.Model.Member;
 import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Model.Enums.Role;
+import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
 import com.gym.GymManagementSystem.Pagination.MemberSearchCriteria;
 import com.gym.GymManagementSystem.Pagination.PageResponse;
 import com.gym.GymManagementSystem.Pagination.PaginationParams;
@@ -27,6 +30,7 @@ import com.gym.GymManagementSystem.Pagination.SearchText;
 import com.gym.GymManagementSystem.Pagination.SortParams;
 import com.gym.GymManagementSystem.Pagination.SortWhiteLists;
 import com.gym.GymManagementSystem.Repository.MemberRepository;
+import com.gym.GymManagementSystem.Repository.SessionRepository;
 import com.gym.GymManagementSystem.Repository.UserRepository;
 
 import lombok.AllArgsConstructor;
@@ -36,6 +40,7 @@ import lombok.AllArgsConstructor;
 public class MemberService {
     private final MemberRepository memberRepository;
     private final UserRepository userRepository;
+    private final SessionRepository sessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final PaginationValidator paginationValidator;
 
@@ -139,6 +144,12 @@ public class MemberService {
         if (!member.isActive()) {
             return ;
         }
+        if (sessionRepository.existsByMemberIdAndStatusInAndEndTimeAfter(
+        member.getId(),
+        List.of(SessionStatus.SCHEDULED, SessionStatus.CONFIRMED),
+        LocalDateTime.now())) {
+    throw new BusinessRuleException("Cancel the member's upcoming sessions first");
+    }
         member.setActive(false);
         member.setUpdatedAt(LocalDateTime.now());
         User user = member.getUser();

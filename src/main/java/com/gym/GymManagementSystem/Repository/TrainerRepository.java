@@ -61,4 +61,7 @@ Page<Trainer> search(@Param("name") String namePattern,
                      @Param("specialization") String specialization,
                      @Param("activeOnly") boolean activeOnly,
                      Pageable pageable);
+  
+@Query("SELECT t.id FROM Trainer t WHERE t.user.id = :userId")
+Optional<Long> findIdByUserId(@Param("userId") Long userId);
 }

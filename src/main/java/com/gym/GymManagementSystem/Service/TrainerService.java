@@ -274,8 +274,7 @@ public class TrainerService {
         if (trainer.getSpecialization() != null) {
             response.setSpecializationId(trainer.getSpecialization().getId());
             response.setSpecializationName(trainer.getSpecialization().getName());
-            response.setSepcializationDescription(trainer.getSpecialization().getDescription());
-        }
+            response.setSpecializationDescription(trainer.getSpecialization().getDescription());        }
         if (includePrivateData) {
             response.setCertificationNumber(trainer.getCertificationNumber());
             response.setEmail(user.getEmail());

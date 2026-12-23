@@ -10,6 +10,5 @@ public class CreateTrainingRecordRequest {
     @NotBlank(message = "Summary is required!")
     private String summary;
     
-    @NotBlank(message = "Progress Notes are required!")
     private String progressNotes;
 }

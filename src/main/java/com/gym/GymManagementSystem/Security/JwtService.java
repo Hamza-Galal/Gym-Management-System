@@ -33,7 +33,7 @@ public class JwtService {
         Date expirationDate = new Date(now.getTime() + expiration);
         
         return Jwts.builder()
-        .subject(user.getEmail()).claim("role", user.getRole().name()).
+        .subject(String.valueOf(user.getId())).
         claim("tokenVersion", user.getTokenVersion()).
         issuedAt(now).
         expiration(expirationDate).
@@ -45,21 +45,12 @@ public class JwtService {
         .parseSignedClaims(token).getPayload();
     }
 
-    public String extractEmail(String token){
-        return extractAllClaims(token).getSubject();
+     public Long extractUserId(String token) {
+    return Long.valueOf(extractAllClaims(token).getSubject());
     }
 
     public Integer extractTokenVersion(String token){
         return extractAllClaims(token).get("tokenVersion",Integer.class);
-    }
-
-    public boolean isTokenValid(String token , User user){
-        Claims claims = extractAllClaims(token);
-        String email = claims.getSubject();
-        Integer tokenVersion = claims.get("tokenVersion",Integer.class);    
-        
-        return email.equals(user.getEmail()) && tokenVersion != null && tokenVersion.equals(user.getTokenVersion()) 
-        && claims.getExpiration().after(new Date());
     }
 
 }
