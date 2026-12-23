@@ -25,6 +25,7 @@ import com.gym.GymManagementSystem.Exception.BusinessRuleException;
 import com.gym.GymManagementSystem.Exception.CancellationNotAllowedException;
 import com.gym.GymManagementSystem.Exception.InvalidSessionTimeException;
 import com.gym.GymManagementSystem.Exception.InvalidStatusTransitionException;
+import com.gym.GymManagementSystem.Exception.MemberShipRequiredException;
 import com.gym.GymManagementSystem.Exception.ResourceAccessDeniedException;
 import com.gym.GymManagementSystem.Exception.ResourceNotFoundException;
 import com.gym.GymManagementSystem.Exception.SessionConflictException;
@@ -39,12 +40,11 @@ import com.gym.GymManagementSystem.Model.Enums.Role;
 import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
 import com.gym.GymManagementSystem.Repository.AvailabilityRepository;
 import com.gym.GymManagementSystem.Repository.MemberRepository;
+import com.gym.GymManagementSystem.Repository.MembershipRepository;
 import com.gym.GymManagementSystem.Repository.SessionRepository;
 import com.gym.GymManagementSystem.Repository.TrainerRepository;
 
 import lombok.RequiredArgsConstructor;
-
-
 
 @Service
 @RequiredArgsConstructor
@@ -56,6 +56,7 @@ public class SessionService {
     private final MemberRepository memberRepository;
     private final TrainerRepository trainerRepository;
     private final AvailabilityRepository availabilityRepository;
+    private final MembershipRepository membershipRepository;
     private static final Map<SessionStatus, Set<SessionStatus>> TRANSITIONS = Map.of(
         SessionStatus.SCHEDULED, Set.of(SessionStatus.CONFIRMED, SessionStatus.CANCELLED),
         SessionStatus.CONFIRMED, Set.of(SessionStatus.CANCELLED, SessionStatus.COMPLETED,
@@ -108,7 +109,11 @@ public class SessionService {
         if (!start.isAfter(LocalDateTime.now(clock))) {
      throw new InvalidSessionTimeException("Session start time must be in the future!");
     }   
-
+        LocalDate sessionDate = start.toLocalDate();
+        if (!membershipRepository.existsOverlapping(member.getId(), sessionDate, sessionDate)) {
+        throw new MemberShipRequiredException(
+            "Member has no active membership covering " + sessionDate);
+        }
         
         if (!isWithinWorkingHours(trainer.getId(), start, end)) {
             throw new TrainerUnavailableException(
