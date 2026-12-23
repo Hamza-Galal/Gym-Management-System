@@ -1,5 +1,6 @@
 package com.gym.GymManagementSystem.Service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -42,7 +43,7 @@ import lombok.AllArgsConstructor;
 public class SessionService {
     private static final String TRAINER_CONFLICT = "Trainer already has a session at that time";
     private static final String MEMBER_CONFLICT = "Member already has a session at that time";
-
+    private final Clock clock;
     private final SessionRepository sessionRepository;
     private final MemberRepository memberRepository;
     private final TrainerRepository trainerRepository;
@@ -51,7 +52,6 @@ public class SessionService {
     @Transactional
     public SessionResponse bookSession(CreateSessionRequest request, User currentUser) {
         
-        validateId(request.getMemberId(), "Member id");
         validateId(request.getTrainerId(), "Trainer id");
         LocalDateTime start = parseDateTime(request.getStartTime(), "Start time");
         LocalDateTime end = parseDateTime(request.getEndTime(), "End time");
@@ -61,18 +61,21 @@ public class SessionService {
         if (!start.toLocalDate().equals(end.toLocalDate())) {
             throw new ValidationException("Session must start and end on the same day!");
         }
+        Long memberId;
+        if (currentUser.getRole() == Role.ADMIN) {
+         memberId = request.getMemberId();
+         validateId(memberId, "Member id");
+        }       
+        else if (currentUser.getRole() == Role.MEMBER) {
+             memberId = memberRepository.findIdByUserId(currentUser.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Member profile not found"));
+        }       
+        else {
+        throw new ResourceAccessDeniedException("Only members and admins can book sessions");
+    }
 
-        
-        Member member = memberRepository.findByIdForUpdate(request.getMemberId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Member Not Found with id: " + request.getMemberId()));
-
-        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
-        boolean isOwner = member.getUser().getId().equals(currentUser.getId());
-        if (!isAdmin && !isOwner) {
-            throw new ResourceAccessDeniedException("You can only book sessions for yourself");
-        }
-
+    Member member = memberRepository.findByIdForUpdate(memberId)
+        .orElseThrow(() -> new ResourceNotFoundException("Member Not Found with id: " + memberId));
         Trainer trainer = trainerRepository.findByIdForUpdate(request.getTrainerId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Trainer Not Found with id: " + request.getTrainerId()));
@@ -81,9 +84,9 @@ public class SessionService {
          throw new BusinessRuleException("Member and trainer must both be active");
         }
                     
-        if (!start.isAfter(LocalDateTime.now())) {
-            throw new InvalidSessionTimeException("Session start time must be in the future!");
-        }
+        if (!start.isAfter(LocalDateTime.now(clock))) {
+     throw new InvalidSessionTimeException("Session start time must be in the future!");
+    }   
 
         
         if (!isWithinWorkingHours(trainer.getId(), start, end)) {
@@ -104,6 +107,7 @@ public class SessionService {
         session.setTrainer(trainer);
         session.setStartTime(start);
         session.setEndTime(end);
+        session.setFee(trainer.getSessionFee());
         session.setStatus(SessionStatus.SCHEDULED);
 
         return buildResponse(sessionRepository.save(session));
@@ -246,13 +250,19 @@ private SessionFilter parseFilter(String status, String startDate, String endDat
 
     private SessionResponse buildResponse(TrainingSession session) {
         SessionResponse response = new SessionResponse();
+        User memberUser = session.getMember().getUser();
+        User trainerUser = session.getTrainer().getUser();
         response.setId(session.getId());
         response.setMemberId(session.getMember().getId());
+        response.setMemberName(memberUser.getFirstName() + " " + memberUser.getLastName());
         response.setTrainerId(session.getTrainer().getId());
+        response.setTrainerName(trainerUser.getFirstName() + " " + trainerUser.getLastName());
         response.setStartTime(session.getStartTime());
         response.setEndTime(session.getEndTime());
+        response.setFee(session.getFee());
         response.setStatus(session.getStatus().name());
         response.setCreatedAt(session.getCreatedAt());
+        response.setUpdatedAt(session.getUpdatedAt());
         return response;
     }
 }

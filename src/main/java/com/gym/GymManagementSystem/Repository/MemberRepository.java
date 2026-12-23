@@ -25,4 +25,7 @@ public interface MemberRepository extends JpaRepository<Member , Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT m FROM Member m WHERE m.id = :id")
     Optional<Member> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("SELECT m.id FROM Member m WHERE m.user.id = :userId")
+    Optional<Long> findIdByUserId(@Param("userId") Long userId);
 }

@@ -1,5 +1,6 @@
 package com.gym.GymManagementSystem.Model;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
@@ -44,6 +45,9 @@ public class TrainingSession {
 
     @Column(name = "end_time", nullable = false)
     private LocalDateTime endTime;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal fee;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

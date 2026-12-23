@@ -9,7 +9,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CreateSessionRequest {
-    @NotNull(message = "Member id is required!")
     @Positive(message = "Member id must be a positive number!")
     private Long memberId;
 

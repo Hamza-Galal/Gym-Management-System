@@ -1,7 +1,10 @@
 package com.gym.GymManagementSystem;
 
+import java.time.Clock;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
 
 @SpringBootApplication
 public class GymManagementSystemApplication {
@@ -10,5 +13,8 @@ public class GymManagementSystemApplication {
 		SpringApplication.run(GymManagementSystemApplication.class, args);
 			
 	}
-
+@Bean
+	public Clock clock() {
+    return Clock.systemDefaultZone();
+}
 }

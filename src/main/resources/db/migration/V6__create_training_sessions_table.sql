@@ -7,6 +7,7 @@ CREATE TABLE training_sessions (
     status VARCHAR(20) NOT NULL DEFAULT 'SCHEDULED',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fee NUMERIC(10,2) NOT NULL,
 
     CONSTRAINT fk_sessions_member
         FOREIGN KEY (member_id) REFERENCES members (id),
