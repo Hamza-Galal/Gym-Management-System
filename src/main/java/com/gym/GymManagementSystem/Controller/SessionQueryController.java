@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -14,6 +15,7 @@ import com.gym.GymManagementSystem.Model.User;
 import com.gym.GymManagementSystem.Service.SessionService;
 
 @RestController
+@RequestMapping("/api")
 public class SessionQueryController {
     private final SessionService service;
 
@@ -21,7 +23,7 @@ public class SessionQueryController {
         this.service = service;
     }
 
-    @GetMapping("/api/sessions")
+    @GetMapping("/sessions")
     public ResponseEntity<List<SessionResponse>> getAllSessions(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String startDate,
@@ -30,7 +32,7 @@ public class SessionQueryController {
         return ResponseEntity.ok(service.getAllSessions(status, startDate, endDate, currentUser));
     }
 
-    @GetMapping("/api/members/{memberId}/sessions")
+    @GetMapping("/members/{memberId}/sessions")
     public ResponseEntity<List<SessionResponse>> getMemberSessions(
             @PathVariable Long memberId,
             @RequestParam(required = false) String status,
@@ -40,7 +42,7 @@ public class SessionQueryController {
         return ResponseEntity.ok(service.getMemberSessions(memberId, status, startDate, endDate, currentUser));
     }
 
-    @GetMapping("/api/trainers/{trainerId}/sessions")
+    @GetMapping("/trainers/{trainerId}/sessions")
     public ResponseEntity<List<SessionResponse>> getTrainerSessions(
             @PathVariable Long trainerId,
             @RequestParam(required = false) String status,
@@ -49,4 +51,11 @@ public class SessionQueryController {
             @AuthenticationPrincipal User currentUser) {
         return ResponseEntity.ok(service.getTrainerSessions(trainerId, status, startDate, endDate, currentUser));
     }
+
+    @GetMapping("/api/trainers/{trainerId}/available-slots")
+    public ResponseEntity<List<SessionService.AvailableSlot>> getAvailableSlots(
+        @PathVariable Long trainerId,
+        @RequestParam(required = false) String date) {
+    return ResponseEntity.ok(service.getAvailableSlots(trainerId, date));
+}
 }

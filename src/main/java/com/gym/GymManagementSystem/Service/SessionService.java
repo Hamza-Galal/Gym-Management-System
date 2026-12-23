@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -59,9 +60,12 @@ public class SessionService {
         SessionStatus.SCHEDULED, Set.of(SessionStatus.CONFIRMED, SessionStatus.CANCELLED),
         SessionStatus.CONFIRMED, Set.of(SessionStatus.CANCELLED, SessionStatus.COMPLETED,
                 SessionStatus.NO_SHOW));
-
     @Value("${gym.session.cancellation-window-hours:2}")
     private long cancellationWindowHours;
+
+    public record AvailableSlot(LocalDateTime startTime, LocalDateTime endTime) {}
+    @Value("${gym.session.duration-minutes:60}")
+    private long sessionDurationMinutes;
 
     @Transactional
     public SessionResponse bookSession(CreateSessionRequest request, User currentUser) {
@@ -74,6 +78,9 @@ public class SessionService {
         }
         if (!start.toLocalDate().equals(end.toLocalDate())) {
             throw new ValidationException("Session must start and end on the same day!");
+        }
+        if (!end.equals(start.plusMinutes(sessionDurationMinutes))) {
+             throw new ValidationException("Session must last " + sessionDurationMinutes + " minutes");
         }
         Long memberId;
         if (currentUser.getRole() == Role.ADMIN) {
@@ -222,6 +229,53 @@ public SessionResponse changeStatus(Long id, SessionStatus target, User currentU
     return buildResponse(sessionRepository.saveAndFlush(session));
 }
 
+
+@Transactional(readOnly = true)
+public List<AvailableSlot> getAvailableSlots(Long trainerId, String dateText) {
+    validateId(trainerId, "Trainer id");
+    LocalDate date = parseDate(dateText, "Date");
+    if (date == null) {
+        throw new ValidationException("Date is required! Use format yyyy-MM-dd");
+    }
+
+    Trainer trainer = trainerRepository.findById(trainerId)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                    "Trainer Not Found with id: " + trainerId));
+
+    LocalDateTime now = LocalDateTime.now(clock);
+    if (date.isBefore(now.toLocalDate())) {
+        throw new InvalidSessionTimeException("Date must not be in the past!");
+    }
+    if (!trainer.isActive()) {
+        return List.of();   
+    }
+
+    List<TrainingSession> booked = sessionRepository.findActiveByTrainerAndDay(
+            trainerId, date.atStartOfDay(), date.plusDays(1).atStartOfDay(),
+            SessionStatus.CANCELLED);
+
+    List<AvailableSlot> slots = new ArrayList<>();
+    for (TrainerAvailability window : availabilityRepository
+            .findByTrainerIdAndDayOfWeekOrderByStartTimeAsc(trainerId, date.getDayOfWeek())) {
+
+        LocalDateTime start = date.atTime(window.getStartTime());
+        LocalDateTime windowEnd = date.atTime(window.getEndTime());
+
+        while (!start.plusMinutes(sessionDurationMinutes).isAfter(windowEnd)) {
+            LocalDateTime slotStart = start;
+            LocalDateTime slotEnd = start.plusMinutes(sessionDurationMinutes);
+
+            boolean taken = booked.stream().anyMatch(s ->
+                    s.getStartTime().isBefore(slotEnd) && slotStart.isBefore(s.getEndTime()));
+
+            if (!taken && slotStart.isAfter(now)) {
+                slots.add(new AvailableSlot(slotStart, slotEnd));
+            }
+            start = slotEnd;
+        }
+    }
+    return slots;
+}
 private record SessionFilter(Collection<SessionStatus> statuses, LocalDateTime from, LocalDateTime to) {}
 
 private SessionFilter parseFilter(String status, String startDate, String endDate) {

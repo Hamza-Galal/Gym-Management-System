@@ -89,4 +89,16 @@ boolean existsByTrainerIdAndStatusInAndEndTimeAfter(Long trainerId, Collection<S
                                       @Param("statuses") Collection<SessionStatus> statuses,
                                       @Param("from") LocalDateTime from,
                                       @Param("to") LocalDateTime to);
+    
+    @Query("""
+        SELECT s FROM TrainingSession s
+        WHERE s.trainer.id = :trainerId
+          AND s.status <> :excluded
+          AND s.startTime < :dayEnd
+          AND s.endTime > :dayStart
+        """)
+List<TrainingSession> findActiveByTrainerAndDay(@Param("trainerId") Long trainerId,
+                                                @Param("dayStart") LocalDateTime dayStart,
+                                                @Param("dayEnd") LocalDateTime dayEnd,
+                                                @Param("excluded") SessionStatus excluded);                                  
 }
