@@ -57,7 +57,7 @@ public class SessionQueryController {
         return ResponseEntity.ok(service.getTrainerSessions(trainerId, status, startDate, endDate, currentUser));
     }
 
-    @GetMapping("/api/trainers/{trainerId}/available-slots")
+    @GetMapping("/trainers/{trainerId}/available-slots")
     public ResponseEntity<List<SessionService.AvailableSlot>> getAvailableSlots(
         @PathVariable Long trainerId,
         @RequestParam(required = false) String date) {
