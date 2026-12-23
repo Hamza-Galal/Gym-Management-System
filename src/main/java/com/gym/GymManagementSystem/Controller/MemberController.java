@@ -80,7 +80,12 @@ public class MemberController {
     public ResponseEntity<MemberResponse> reactivateMember(@PathVariable Long id ){
         return ResponseEntity.ok(memberService.reactivateMember(id));
     }
-    
+    @GetMapping("/me")
+    public ResponseEntity<MemberResponse> getMyProfile(
+        @AuthenticationPrincipal User currentUser) {
+
+    return ResponseEntity.ok(memberService.getMyProfile(currentUser));
+}
 
     
 }

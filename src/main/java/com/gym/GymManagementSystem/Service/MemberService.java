@@ -166,7 +166,15 @@ public class MemberService {
         Member savedMember = memberRepository.save(member);
         return buildMemberResponse(savedMember);
     }
+    @Transactional(readOnly = true)
+    public MemberResponse getMyProfile(User currentUser) {
 
+        Long memberId = memberRepository.findIdByUserId(currentUser.getId())
+            .orElseThrow(() ->
+                    new ResourceNotFoundException("Member profile not found"));
+
+    return getMemberById(memberId, currentUser);
+}
 
     private Member findMemberOrThrow(Long id){
         return memberRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Member Not Found with id: " + id));
