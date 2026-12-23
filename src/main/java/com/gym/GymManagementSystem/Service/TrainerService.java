@@ -193,8 +193,10 @@ public class TrainerService {
     }
 
     private boolean hasUpcomingActiveSessions(Trainer trainer) {
-            return sessionRepository.existsByTrainerIdAndStatusAndEndTimeAfter(
-            trainer.getId(), SessionStatus.SCHEDULED, LocalDateTime.now());
+    return sessionRepository.existsByTrainerIdAndStatusInAndEndTimeAfter(
+            trainer.getId(),
+            List.of(SessionStatus.SCHEDULED, SessionStatus.CONFIRMED),
+            LocalDateTime.now());
 }
 
     private Trainer findTrainerOrThrow(Long id){

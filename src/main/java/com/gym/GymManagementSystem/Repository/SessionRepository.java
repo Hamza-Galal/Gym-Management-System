@@ -7,16 +7,23 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.gym.GymManagementSystem.Model.TrainingSession;
 import com.gym.GymManagementSystem.Model.Enums.SessionStatus;
 
+import jakarta.persistence.LockModeType;
+
 public interface SessionRepository extends JpaRepository<TrainingSession, Long> {
 
 
-  boolean existsByTrainerIdAndStatusAndEndTimeAfter(Long trainerId, SessionStatus status, LocalDateTime time);
+boolean existsByTrainerIdAndStatusInAndEndTimeAfter(Long trainerId, Collection<SessionStatus> statuses, LocalDateTime time);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT s FROM TrainingSession s WHERE s.id = :id")
+  Optional<TrainingSession> findByIdForUpdate(@Param("id") Long id);
     @Override
     @EntityGraph(attributePaths = {"member.user", "trainer.user"})
     Optional<TrainingSession> findById(Long id);

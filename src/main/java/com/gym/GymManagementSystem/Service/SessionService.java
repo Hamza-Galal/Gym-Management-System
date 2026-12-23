@@ -10,15 +10,20 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gym.GymManagementSystem.DTO.Request.CreateSessionRequest;
 import com.gym.GymManagementSystem.DTO.Response.SessionResponse;
 import com.gym.GymManagementSystem.Exception.BusinessRuleException;
+import com.gym.GymManagementSystem.Exception.CancellationNotAllowedException;
 import com.gym.GymManagementSystem.Exception.InvalidSessionTimeException;
+import com.gym.GymManagementSystem.Exception.InvalidStatusTransitionException;
 import com.gym.GymManagementSystem.Exception.ResourceAccessDeniedException;
 import com.gym.GymManagementSystem.Exception.ResourceNotFoundException;
 import com.gym.GymManagementSystem.Exception.SessionConflictException;
@@ -36,10 +41,12 @@ import com.gym.GymManagementSystem.Repository.MemberRepository;
 import com.gym.GymManagementSystem.Repository.SessionRepository;
 import com.gym.GymManagementSystem.Repository.TrainerRepository;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
+
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class SessionService {
     private static final String TRAINER_CONFLICT = "Trainer already has a session at that time";
     private static final String MEMBER_CONFLICT = "Member already has a session at that time";
@@ -48,6 +55,13 @@ public class SessionService {
     private final MemberRepository memberRepository;
     private final TrainerRepository trainerRepository;
     private final AvailabilityRepository availabilityRepository;
+    private static final Map<SessionStatus, Set<SessionStatus>> TRANSITIONS = Map.of(
+        SessionStatus.SCHEDULED, Set.of(SessionStatus.CONFIRMED, SessionStatus.CANCELLED),
+        SessionStatus.CONFIRMED, Set.of(SessionStatus.CANCELLED, SessionStatus.COMPLETED,
+                SessionStatus.NO_SHOW));
+
+    @Value("${gym.session.cancellation-window-hours:2}")
+    private long cancellationWindowHours;
 
     @Transactional
     public SessionResponse bookSession(CreateSessionRequest request, User currentUser) {
@@ -171,6 +185,43 @@ public List<SessionResponse> getTrainerSessions(Long trainerId, String status, S
     return toResponses(sessionRepository.searchByTrainer(trainerId, f.statuses(), f.from(), f.to()));
 }
 
+@Transactional
+public SessionResponse changeStatus(Long id, SessionStatus target, User currentUser) {
+    validateId(id, "Session id");
+    TrainingSession session = sessionRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Session Not Found with id: " + id));
+
+    checkPermission(session, target, currentUser);
+
+    SessionStatus current = session.getStatus();
+    String message = "Cannot change session status from " + current + " to " + target;
+    if (!TRANSITIONS.getOrDefault(current, Set.of()).contains(target)) {
+        throw new InvalidStatusTransitionException(message);
+    }
+
+    LocalDateTime now = LocalDateTime.now(clock);
+    boolean needsStart = target == SessionStatus.COMPLETED || target == SessionStatus.NO_SHOW;
+    if (needsStart && now.isBefore(session.getStartTime())) {
+        throw new InvalidStatusTransitionException(message + " before the session has started");
+    }
+    if (target == SessionStatus.CANCELLED && currentUser.getRole() == Role.MEMBER
+            && now.isAfter(session.getStartTime().minusHours(cancellationWindowHours))) {
+        throw new CancellationNotAllowedException("Sessions can only be cancelled at least "
+                + cancellationWindowHours + " hours before the start time");
+    }
+
+    session.setStatus(target);
+    if (target == SessionStatus.CONFIRMED) {
+        session.setConfirmedAt(now);
+    } else if (target == SessionStatus.COMPLETED) {
+        session.setCompletedAt(now);
+    } else if (target == SessionStatus.CANCELLED) {
+        session.setCancelledAt(now);
+        session.setCancelledByUserId(currentUser.getId());
+    }
+    return buildResponse(sessionRepository.saveAndFlush(session));
+}
+
 private record SessionFilter(Collection<SessionStatus> statuses, LocalDateTime from, LocalDateTime to) {}
 
 private SessionFilter parseFilter(String status, String startDate, String endDate) {
@@ -265,4 +316,20 @@ private SessionFilter parseFilter(String status, String startDate, String endDat
         response.setUpdatedAt(session.getUpdatedAt());
         return response;
     }
+
+    private void checkPermission(TrainingSession session, SessionStatus target, User user) {
+    boolean isAdmin = user.getRole() == Role.ADMIN;
+    boolean isTrainer = session.getTrainer().getUser().getId().equals(user.getId());
+    boolean isMember = session.getMember().getUser().getId().equals(user.getId());
+
+    boolean allowed = switch (target) {
+        case CONFIRMED -> isAdmin || isTrainer;
+        case CANCELLED -> isAdmin || isMember;
+        case COMPLETED, NO_SHOW -> isTrainer;
+        case SCHEDULED -> false;
+    };
+    if (!allowed) {
+        throw new ResourceAccessDeniedException("You are not allowed to perform this status change");
+    }
+}
 }

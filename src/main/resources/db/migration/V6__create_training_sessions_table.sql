@@ -5,9 +5,13 @@ CREATE TABLE training_sessions (
     start_time TIMESTAMP NOT NULL,
     end_time TIMESTAMP NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'SCHEDULED',
+    fee NUMERIC(10,2) NOT NULL,
+    confirmed_at TIMESTAMP,
+    completed_at TIMESTAMP,
+    cancelled_at TIMESTAMP,
+    cancelled_by_user_id BIGINT REFERENCES users (id),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    fee NUMERIC(10,2) NOT NULL,
 
     CONSTRAINT fk_sessions_member
         FOREIGN KEY (member_id) REFERENCES members (id),
@@ -19,7 +23,7 @@ CREATE TABLE training_sessions (
         CHECK (start_time < end_time),
 
     CONSTRAINT chk_session_status
-        CHECK (status IN ('SCHEDULED', 'CANCELLED', 'COMPLETED'))
+        CHECK (status IN ('SCHEDULED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'))
 );
 
 CREATE INDEX idx_sessions_trainer_time ON training_sessions (trainer_id, start_time, end_time);

@@ -254,4 +254,34 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
+    @ExceptionHandler(InvalidStatusTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidStatusTransitionException(
+        InvalidStatusTransitionException ex ,
+        HttpServletRequest request
+    ){
+        ErrorResponse response = new ErrorResponse();
+        response.setTimeStamp(LocalDateTime.now());
+        response.setStatus(400);
+        response.setError("Bad Request");
+        response.setMessage(ex.getMessage());
+        response.setPath(request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(CancellationNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleCancellationNotAllowedException(
+        CancellationNotAllowedException ex,
+        HttpServletRequest request){
+
+    ErrorResponse response = new ErrorResponse();
+    response.setTimeStamp(LocalDateTime.now());
+    response.setStatus(409);
+    response.setError("Conflict");
+    response.setMessage(ex.getMessage());
+    response.setPath(request.getRequestURI());
+
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+}
+
 }
